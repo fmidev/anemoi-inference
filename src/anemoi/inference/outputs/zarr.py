@@ -338,6 +338,11 @@ class ZarrOutput(Output):
 
         n = self._time_index(state["date"])
 
+        if n >= self.time_size:
+            self.time_size = n + 1
+            self.time_array.resize((self.time_size,))
+            for array in self._vars.values():
+                array.resize((self.time_size, array.shape[1]))
         self.time_array[n] = step.total_seconds()
 
         values = len(state["latitudes"])
@@ -355,6 +360,12 @@ class ZarrOutput(Output):
             from zarr.abc.store import Store
         else:
             from zarr.storage import BaseStore as Store
+
+        if hasattr(self, "time_array"):
+            count = len(self.time_indices)
+            self.time_array.resize((count,))
+            for array in self._vars.values():
+                array.resize((count, array.shape[1]))
 
         if self.zarr_store is not None and not isinstance(self.zarr_store, str):
             if isinstance(self.zarr_store, Store):
