@@ -117,6 +117,8 @@ Get more information in the :ref:`installing <installing>` section.
    inference/parallel
    inference/parallel_output
    inference/external-graph
+   inference/latent-datasets
+   inference/latent-forecasting
    inference/input-types
    inference/configs/introduction
 
@@ -135,6 +137,7 @@ Get more information in the :ref:`installing <installing>` section.
 
    cli/introduction
    cli/run
+   cli/encode
    cli/couple
    cli/retrieve
    cli/metadata
