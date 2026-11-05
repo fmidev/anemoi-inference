@@ -9,6 +9,7 @@
 from typing import cast
 
 import numpy as np
+import pytest
 from pytest_mock import MockerFixture
 
 from anemoi.inference.metadata import Metadata
@@ -144,3 +145,31 @@ def test_extract_slice(
     for field in new_state["fields"]:
         assert new_state["fields"][field].shape[0] == 25
         assert np.all(new_state["fields"][field] == state["fields"][field][extract_slice])
+
+
+def test_softmax(mocker: MockerFixture):
+    from anemoi.inference.post_processors.softmax import Softmax
+
+    rng = np.random.default_rng(0)
+    names = ["preform_rain", "preform_sleet", "preform_snow", "preform_freezing_rain"]
+    logits = {name: (rng.normal(size=50) * 30).astype(np.float32) for name in names}  # large: overflow check
+    state = cast(State, {"fields": dict(logits, **{"2t": np.ones(50, dtype=np.float32)})})
+    processor = Softmax(mocker.MagicMock(), cast(Metadata, mocker.MagicMock()), variables=names)
+
+    new_state = processor.process(state)
+    probabilities = np.stack([new_state["fields"][name] for name in names])
+    expected = np.exp(np.stack([logits[name] for name in names]).astype(np.float64))
+    expected /= expected.sum(axis=0)
+
+    assert np.isfinite(probabilities).all()
+    np.testing.assert_allclose(probabilities.sum(axis=0), 1.0, rtol=1e-6)
+    np.testing.assert_allclose(probabilities, expected, rtol=1e-5, atol=1e-30)
+    assert new_state["fields"]["preform_rain"].dtype == np.float32
+    np.testing.assert_equal(new_state["fields"]["2t"], state["fields"]["2t"])  # others untouched
+    np.testing.assert_equal(state["fields"]["preform_rain"], logits["preform_rain"])  # input not modified
+
+    # states without the group pass through; partial groups are an error
+    other = cast(State, {"fields": {"2t": np.ones(5)}})
+    assert processor.process(other) is other
+    with pytest.raises(ValueError, match="but not"):
+        processor.process(cast(State, {"fields": {"preform_rain": np.ones(5)}}))
