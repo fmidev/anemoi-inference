@@ -136,6 +136,7 @@ Get more information in the :ref:`installing <installing>` section.
    cli/introduction
    cli/run
    cli/couple
+   cli/chain
    cli/retrieve
    cli/metadata
    cli/validate
