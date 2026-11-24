@@ -8,6 +8,7 @@
 # nor does it submit to any jurisdiction.
 
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -41,6 +42,7 @@ class RawOutput(Output):
         dir: Path,
         template: str = "{date}.npz",
         strftime: str = "%Y%m%d%H%M%S",
+        compress: bool = True,
         **kwargs,
     ) -> None:
         """Initialise the RawOutput class.
@@ -59,11 +61,19 @@ class RawOutput(Output):
             Variables available are `date`, `basetime` `step`.
         strftime : str, optional
             The date format string, by default "%Y%m%d%H%M%S".
+        compress : bool, optional
+            Compress the ``npz`` files (zlib), by default True. Weather fields in float32 compress
+            little, and compression is slow (seconds per state), so use False when another model
+            reads the files while this one runs.
+
+        Each file is written under a temporary name and renamed when complete, so a reader that
+        sees ``{date}.npz`` can read it (see the ``raw`` input).
         """
         super().__init__(context, metadata, **kwargs)
         self.dir = dir
         self.template = template
         self.strftime = strftime
+        self.compress = compress
 
     def __repr__(self) -> str:
         """Return a string representation of the RawOutput object.
@@ -76,7 +86,7 @@ class RawOutput(Output):
         return f"RawOutput({self.dir})"
 
     def write_step(self, state: State) -> None:
-        """Write the state to a compressed .npz file.
+        """Write the state to an .npz file.
 
         Parameters
         ----------
@@ -101,4 +111,10 @@ class RawOutput(Output):
         for key in ["latitudes", "longitudes"]:
             restate[key] = np.array(state[key])
 
-        np.savez_compressed(fn_state, **restate)
+        if not fn_state.endswith(".npz"):
+            fn_state += ".npz"  # as numpy does when given a file name
+        save = np.savez_compressed if self.compress else np.savez
+        part = fn_state + ".part"
+        with open(part, "wb") as f:
+            save(f, **restate)
+        os.replace(part, fn_state)

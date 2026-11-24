@@ -121,6 +121,39 @@ file.
       )
       ds_xr.to_netcdf("input.nc")
 
+*****
+ raw
+*****
+
+The ``raw`` input reads the ``npz`` files written by the :ref:`raw
+output <outputs-raw>` of another run, for example a forecaster's states
+read by a temporal downscaler. It waits for each ``{date}.npz`` file, so
+the two runs can be independent jobs that run one after the other, or at
+the same time with the reader one state behind. Files are only read once
+complete, because the ``raw`` output renames them into place.
+
+.. code:: yaml
+
+   # forecaster
+   output:
+     raw:
+       dir: /data/run/m01
+       compress: false          # compression costs seconds per state
+       variables: [2t, msl]     # what the reader needs
+
+   # downscaler
+   input:
+     raw: /data/run/m01         # or {dir: ..., timeout: 3600, rename: {2t: t2m}}
+   constant_forcings:
+     dataset: ...
+
+The options are ``template`` and ``strftime`` (as in the output),
+``timeout`` (seconds to wait for a file, default 3600),
+``poll_interval`` (default 1 s), ``rename`` (``{name_in_files:
+name_in_checkpoint}``) and ``grid_tolerance`` (degrees, default 1e-4;
+the grid of the files is checked against the checkpoint). The files
+hold only the states, so forcings come from other inputs.
+
 *********
  opendap
 *********

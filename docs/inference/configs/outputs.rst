@@ -238,6 +238,8 @@ The plot output supports all common parameters including ``variables``,
 The ``variables`` parameter is particularly useful for the plot output to
 limit which fields are visualised.
 
+.. _outputs-raw:
+
 *****
  raw
 *****
@@ -255,6 +257,13 @@ the given directory.
 
 The raw output supports all common parameters including ``variables``,
 ``post_processors``, ``output_frequency``, and ``write_initial_state``.
+
+Each file is written under a temporary name and renamed when complete,
+so another run can read the files while they are being written (see the
+``raw`` input). ``compress: false`` stores the arrays uncompressed: a
+state of a regional model with about 1.5 million points and 84 variables
+takes about 16 s to compress and 0.2 s to store, for a file only about
+20% smaller.
 
 *****
  tee
