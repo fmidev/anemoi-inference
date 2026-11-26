@@ -173,3 +173,35 @@ def test_softmax(mocker: MockerFixture):
     assert processor.process(other) is other
     with pytest.raises(ValueError, match="but not"):
         processor.process(cast(State, {"fields": {"preform_rain": np.ones(5)}}))
+
+
+def test_category(mocker: MockerFixture):
+    from anemoi.inference.post_processors.category import Category
+
+    classes = {"preform_rain": 1, "preform_freezing_rain": 3, "preform_snow": 5, "preform_sleet": 7}
+    probabilities = np.array(
+        [
+            [0.7, 0.1, 0.1, 0.1],  # rain
+            [0.1, 0.6, 0.2, 0.1],  # freezing rain
+            [0.1, 0.1, 0.5, 0.3],  # snow
+            [0.2, 0.1, 0.3, 0.4],  # sleet
+            [0.5, np.nan, 0.3, 0.2],  # missing
+        ],
+        dtype=np.float32,
+    ).T
+    fields = {name: probabilities[i] for i, name in enumerate(classes)}
+    state = cast(State, {"fields": dict(fields, **{"2t": np.ones(5, dtype=np.float32)})})
+    processor = Category(mocker.MagicMock(), cast(Metadata, mocker.MagicMock()), variable="ptype", classes=classes)
+
+    new_state = processor.process(state)
+    np.testing.assert_equal(new_state["fields"]["ptype"], [1, 3, 5, 7, 9999])
+    assert sorted(new_state["fields"]) == ["2t", "ptype"]
+    assert "preform_rain" in state["fields"]  # input not modified
+
+    kept = Category(mocker.MagicMock(), mocker.MagicMock(), variable="ptype", classes=classes, keep=True).process(state)
+    assert set(kept["fields"]) == set(state["fields"]) | {"ptype"}
+
+    other = cast(State, {"fields": {"2t": np.ones(5)}})
+    assert processor.process(other) is other
+    with pytest.raises(ValueError, match="but not"):
+        processor.process(cast(State, {"fields": {"preform_rain": np.ones(5)}}))
