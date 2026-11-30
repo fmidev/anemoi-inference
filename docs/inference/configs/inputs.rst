@@ -61,6 +61,27 @@ being the date specified in the config, the base_date.
          PATH_GOES_HERE
          use_trajectories: true
 
+############
+Ignore dates
+############
+
+Fields that do not change with time, such as the land-sea mask and the orography used as
+``constant_forcings``, can be read from a dataset stored under any date (for example a small
+zarr shipped with a container, dated 2000-01-01). With ``ignore_dates: true`` the dataset's
+first date is returned for every requested date, so the dataset does not need to contain the
+dates of the forecast. It cannot be combined with ``use_trajectories``.
+
+.. code:: yaml
+
+   constant_forcings:
+      dataset:
+         cutout:
+            - dataset: /opt/constants/lam-lsm-z.zarr
+            - dataset: /opt/constants/global-lsm-z.zarr
+         adjust: dates
+         min_distance_km: 0
+         ignore_dates: true
+
 ******
  grib
 ******

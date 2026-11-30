@@ -42,6 +42,7 @@ class DatasetInput(Input):
         open_dataset_kwargs: dict[str, Any],
         grid_indices: Any = None,
         use_trajectories: bool = False,
+        ignore_dates: bool = False,
         **kwargs: Any,
     ) -> None:
         """Initialize the DatasetInput.
@@ -61,10 +62,16 @@ class DatasetInput(Input):
         use_trajectories : bool
             Whether to expect dataset as a trajectory (i.e. with a `step / forecast` dimension),
             and to get multiple dates from within a single trajectory.
+        ignore_dates : bool
+            Return the dataset's first date for every requested date, for fields that do not change
+            with time (e.g. ``lsm`` and ``z`` for ``constant_forcings``) stored under any date.
         **kwargs : Any
             Additional keyword arguments.
         """
         super().__init__(context, metadata, **kwargs)
+
+        if ignore_dates and use_trajectories:
+            raise ValueError("`ignore_dates` and `use_trajectories` cannot be used together")
 
         self.open_dataset_args = open_dataset_args
         self.open_dataset_kwargs = open_dataset_kwargs
@@ -87,6 +94,7 @@ class DatasetInput(Input):
 
         self.grid_indices = slice(None) if grid_indices is None else grid_indices
         self.use_trajectories = use_trajectories
+        self.ignore_dates = ignore_dates
 
         has_pre_processors = bool(self._pre_processor_confs) or (
             hasattr(context, "pre_processors") and bool(context.pre_processors.get(self.dataset_name, []))
@@ -347,6 +355,9 @@ class DatasetInput(Input):
         Any
             The loaded data.
         """
+        if self.ignore_dates:
+            LOG.debug("%s: ignore_dates, returning %s for %s", self, self.ds_dates[0], dates)
+            return np.repeat(self.ds[0:1], len(dates), axis=0)
         if not self.use_trajectories:
             return self._load_basedates(dates)
         return self._load_trajectories(dates, base_date=base_date)
@@ -369,6 +380,7 @@ class DatasetInputArgsKwargs(DatasetInput):
         grid_indices=None,
         purpose: str | None = None,
         use_trajectories: bool = False,
+        ignore_dates: bool = False,
         **kwargs: Any,
     ) -> None:
         """Initialize the DatasetInputArgsKwargs.
@@ -384,6 +396,8 @@ class DatasetInputArgsKwargs(DatasetInput):
         use_trajectories : bool
             Whether to expect dataset as a trajectory (i.e. with a `step / forecast` dimension),
             and to get multiple dates from within a single trajectory.
+        ignore_dates : bool
+            Return the dataset's first date for every requested date (see `DatasetInput`).
         """
 
         check_variables_compatibility = multi_datasets_config(
@@ -419,6 +433,7 @@ class DatasetInputArgsKwargs(DatasetInput):
             open_dataset_kwargs=kwargs,
             purpose=purpose,
             use_trajectories=use_trajectories,
+            ignore_dates=ignore_dates,
         )
 
 

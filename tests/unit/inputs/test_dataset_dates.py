@@ -280,3 +280,40 @@ class TestLoadForcingsState5D:
         for vi, var in enumerate(VARS):
             expected = np.stack([data[0, vi, 0, 0, :], data[1, vi, 0, 0, :]], axis=0)
             np.testing.assert_array_equal(state["fields"][var], expected)
+
+
+# ===================================================================
+# ignore_dates
+# ===================================================================
+
+
+class TestIgnoreDates:
+    """With ignore_dates the first date of the dataset is returned for any requested date."""
+
+    def test_create_input_state_any_date(self):
+        data = _make_4d_data()
+        inp = _make_input(_MockDataset(data), ignore_dates=True)
+
+        date = np.datetime64("2099-01-01")  # not in the dataset
+        state = inp.create_input_state(dates=[date], constant=True, ref_date_index=0)
+
+        assert state["date"] == date
+        for vi, var in enumerate(VARS):
+            np.testing.assert_array_equal(state["fields"][var], data[0, vi, 0, :].reshape(1, N_CELLS))
+
+    def test_load_forcings_state_repeats_first_date(self):
+        data = _make_4d_data()
+        inp = _make_input(_MockDataset(data), ignore_dates=True)
+
+        dates = [np.datetime64("2099-01-01T00"), np.datetime64("2099-01-01T06")]
+        current_state = {"date": dates[0], "step": np.timedelta64(0, "h")}
+        state = inp.load_forcings_state(dates=dates, current_state=current_state)
+
+        for vi, var in enumerate(VARS):
+            expected = np.stack([data[0, vi, 0, :]] * 2, axis=0)
+            np.testing.assert_array_equal(state["fields"][var], expected)
+
+    def test_with_trajectories_raises(self):
+        ds = _MockDataset(_make_5d_data(), has_base_dates=True)
+        with pytest.raises(ValueError, match="ignore_dates"):
+            _make_input(ds, ignore_dates=True, use_trajectories=True)
