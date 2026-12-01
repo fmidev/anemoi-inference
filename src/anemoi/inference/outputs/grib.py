@@ -177,6 +177,8 @@ class BaseGribOutput(Output):
         variables: OutputVariableConfigUnion = None,
         output_frequency: int | None = None,
         write_initial_state: bool | None = None,
+        first_step: int | str | None = None,
+        last_step: int | str | None = None,
         negative_step_mode: Literal["error", "write", "skip"] = "error",
     ) -> None:
         """Initialise the GribOutput object.
@@ -201,6 +203,10 @@ class BaseGribOutput(Output):
             The list of modifiers, by default None.
         output_frequency : int, optional
             The frequency of output, by default None.
+        first_step : int or str, optional
+            The first step to write (e.g. ``96h``; an integer is hours), by default all steps.
+        last_step : int or str, optional
+            The last step to write (e.g. ``90h``), by default all steps.
         write_initial_state : bool, optional
             Whether to write the initial state, by default None.
         variables : OutputVariableConfigUnion
@@ -221,6 +227,8 @@ class BaseGribOutput(Output):
             post_processors=post_processors,
             output_frequency=output_frequency,
             write_initial_state=write_initial_state,
+            first_step=first_step,
+            last_step=last_step,
         )
         self._first = True
 

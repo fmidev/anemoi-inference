@@ -57,6 +57,8 @@ class NetCDFOutput(Output):
         post_processors: list[ProcessorConfig] | None = None,
         output_frequency: int | None = None,
         write_initial_state: bool | None = None,
+        first_step: int | str | None = None,
+        last_step: int | str | None = None,
         float_size: str = "f4",
         missing_value: float | None = np.nan,
     ) -> None:
@@ -75,6 +77,10 @@ class NetCDFOutput(Output):
             Post-processors to apply to the input
         output_frequency : int, optional
             The frequency of output, by default None.
+        first_step : int or str, optional
+            The first step to write (e.g. ``96h``; an integer is hours), by default all steps.
+        last_step : int or str, optional
+            The last step to write (e.g. ``90h``), by default all steps.
         write_initial_state : bool, optional
             Whether to write the initial state, by default None.
         float_size : str, optional
@@ -90,6 +96,8 @@ class NetCDFOutput(Output):
             post_processors=post_processors,
             output_frequency=output_frequency,
             write_initial_state=write_initial_state,
+            first_step=first_step,
+            last_step=last_step,
         )
 
         from netCDF4 import Dataset

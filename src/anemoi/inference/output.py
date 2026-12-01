@@ -40,6 +40,8 @@ class Output(ABC):
         post_processors: list[ProcessorConfig] | None = None,
         output_frequency: int | None = None,
         write_initial_state: bool | None = None,
+        first_step: int | str | None = None,
+        last_step: int | str | None = None,
     ):
         """Initialize the Output object.
 
@@ -57,6 +59,11 @@ class Output(ABC):
             The frequency at which to output states, by default None.
         write_initial_state : Optional[bool], optional
             Whether to write the initial state, by default None.
+        first_step : int or str, optional
+            The first step to write, e.g. ``96h`` (an integer is hours). Earlier steps, including
+            the initial state, are skipped. By default all steps are written.
+        last_step : int or str, optional
+            The last step to write, e.g. ``90h``. Later steps are skipped. By default all steps are written.
         """
         self.context = context
         self.metadata = metadata
@@ -67,6 +74,13 @@ class Output(ABC):
 
         self._write_step_zero = write_initial_state
         self._output_frequency = output_frequency
+
+        from anemoi.utils.dates import as_timedelta
+
+        self.first_step = None if first_step is None else as_timedelta(first_step)
+        self.last_step = None if last_step is None else as_timedelta(last_step)
+        if self.first_step is not None and self.last_step is not None and self.first_step > self.last_step:
+            raise ValueError(f"first_step {self.first_step} is after last_step {self.last_step}")
 
         self.variables = OutputVariableConfig.model_validate(variables)
 
@@ -148,6 +162,9 @@ class Output(ABC):
             The state to write.
         """
         step = state["step"]
+        if not self.step_in_range(step):
+            return
+
         if self.output_frequency is not None:
             if (step % self.output_frequency).total_seconds() != 0:
                 return
@@ -203,9 +220,20 @@ class Output(ABC):
         """
         pass
 
+    def step_in_range(self, step: datetime.timedelta) -> bool:
+        """Whether `step` is within `first_step` .. `last_step` (both included)."""
+        if self.first_step is not None and step < self.first_step:
+            return False
+        if self.last_step is not None and step > self.last_step:
+            return False
+        return True
+
     @cached_property
     def write_step_zero(self) -> bool:
         """Determine whether to write the initial state."""
+        if not self.step_in_range(datetime.timedelta(0)):
+            return False
+
         if self._write_step_zero is not None:
             return self._write_step_zero
 

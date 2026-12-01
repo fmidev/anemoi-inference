@@ -138,6 +138,8 @@ class GribIoOutput(BaseGribOutput):
         variables: OutputVariableConfigUnion = None,
         output_frequency: int | None = None,
         write_initial_state: bool | None = None,
+        first_step: int | str | None = None,
+        last_step: int | str | None = None,
         split_output: bool = True,
         negative_step_mode: Literal["error", "write", "skip"] = "error",
         missing_value: int | float = -9999,
@@ -175,6 +177,10 @@ class GribIoOutput(BaseGribOutput):
             The list of modifiers, by default None.
         output_frequency : int, optional
             The frequency of output, by default None.
+        first_step : int or str, optional
+            The first step to write (e.g. ``96h``; an integer is hours), by default all steps.
+        last_step : int or str, optional
+            The last step to write (e.g. ``90h``), by default all steps.
         write_initial_state : bool, optional
             Whether to write the initial state, by default None.
         variables : OutputVariableConfigUnion
@@ -201,6 +207,8 @@ class GribIoOutput(BaseGribOutput):
             modifiers=modifiers,
             output_frequency=output_frequency,
             write_initial_state=write_initial_state,
+            first_step=first_step,
+            last_step=last_step,
             variables=variables,
             negative_step_mode=negative_step_mode,
         )
@@ -365,6 +373,8 @@ class GribFileOutput(GribIoOutput):
         variables: OutputVariableConfigUnion = None,
         output_frequency: int | None = None,
         write_initial_state: bool | None = None,
+        first_step: int | str | None = None,
+        last_step: int | str | None = None,
         split_output: bool = True,
         negative_step_mode: Literal["error", "write", "skip"] = "error",
         **kwargs,
@@ -398,6 +408,10 @@ class GribFileOutput(GribIoOutput):
             The list of modifiers, by default None.
         output_frequency : int, optional
             The frequency of output, by default None.
+        first_step : int or str, optional
+            The first step to write (e.g. ``96h``; an integer is hours), by default all steps.
+        last_step : int or str, optional
+            The last step to write (e.g. ``90h``), by default all steps.
         write_initial_state : bool, optional
             Whether to write the initial state, by default None.
         variables : OutputVariableConfigUnion
@@ -426,6 +440,8 @@ class GribFileOutput(GribIoOutput):
             modifiers=modifiers,
             output_frequency=output_frequency,
             write_initial_state=write_initial_state,
+            first_step=first_step,
+            last_step=last_step,
             variables=variables,
             split_output=split_output,
             negative_step_mode=negative_step_mode,

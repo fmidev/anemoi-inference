@@ -124,6 +124,29 @@ top-level configuration.
 Set to ``true`` to include the initial state, or ``false`` to start from the
 first forecast step.
 
+first_step and last_step
+========================
+
+The ``first_step`` and ``last_step`` parameters limit an output to a range of
+steps (both included), given as a time interval (``96h``, ``4d``) or an integer
+number of hours. Steps outside the range are not written; a ``first_step``
+after 0 also skips the initial state. With ``tee``, each output can have its
+own range, for example the full states for a second model up to 90 hours and
+a product from 96 hours on:
+
+.. code:: yaml
+
+   output:
+     tee:
+       - raw:
+           dir: /path/to/states
+           last_step: 90h
+       - grib:
+           path: /path/to/product.grib
+           first_step: 96h
+
+Set them on the outputs that write files (not on ``tee`` itself).
+
 Combining Parameters
 ====================
 
